@@ -1,168 +1,134 @@
-if (location.protocol === 'https:') {
-  ws = new WebSocket(`wss://${window.location.host}/ws`);
-} else {
-  ws = new WebSocket(`ws://${window.location.host}/ws`);
-}
-const start = { x: 0, y: 0 };
-const appThemeLocalKey = "darkModeLocal";
-const expFeatures = [{
-    'hscroll': 'hscrollpad'
-}]
+document.addEventListener("DOMContentLoaded", () => {
+    // --- WebSocket Setup ---
+    let ws;
+    if (location.protocol === 'https:') {
+        ws = new WebSocket(`wss://${window.location.host}/ws`);
+    } else {
+        ws = new WebSocket(`ws://${window.location.host}/ws`);
+    }
 
-function getMetadata() {
-  let result = {}
-  const xhr = new XMLHttpRequest();
+    // --- State and Constants ---
+    const appThemeLocalKey = "darkModeLocal";
+    const scrollSideLocalKey = "scrollSideLocal";
+    const twoFingerScrollThreshold = 15; // Min pixel change to trigger a scroll
+    let lastScrollY = 0;
 
-  xhr.onreadystatechange = function() {
-        if (this.readyState == 4 && this.status == 200) {
-            let result = JSON.parse(this.responseText);
-            let result_features = result["experimental-features"];
-            for (var feat of expFeatures) {
-                var [key, value] = Object.entries(feat)[0]
-                if(Object.keys(result_features).includes(key) &&
-                    result_features[key] == false){
-                    document.getElementById(value).style.display = 'none';
-                    if (key == 'hscroll'){
-                        document.getElementById("vscrollpad").classList.add("bottom");
-                        document.getElementById("touchpad").classList.add("bottom");}
-                    }
+    // --- DOM Elements ---
+    const touchpad = document.getElementById("touchpad");
+    const vscrollpad = document.getElementById("vscrollpad");
+    const hscrollpad = document.getElementById("hscrollpad");
+    const wrapper = document.getElementById("wrapper");
+    const darkSwitch = document.getElementById("darkMode");
+    const scrollSwitch = document.getElementById("scrollSide");
 
-            }
-
-       }
+    // --- API and WebSocket Functions ---
+    window.callEndpoint = function(endpoint) {
+        // Note: The success of these calls depends on your server-side implementation.
+        // If buttons don't work, check the server code that handles these endpoints.
+        fetch(endpoint).catch(err => console.error(`Error calling endpoint ${endpoint}:`, err));
     };
-  xhr.open("get", "/metadata", true);
-  xhr.send();
-}
 
-function callEndpoint(endpoint) {
-  const xhr = new XMLHttpRequest();
-  xhr.open("get", endpoint, true);
-  xhr.setRequestHeader(
-    "Content-Type",
-    "application/x-www-form-urlencoded; charset=UTF-8"
-  );
-  xhr.send();
-}
+    const sendWsMessage = (data) => {
+        if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify(data));
+        }
+    };
+    
+    // --- Feature Configuration ---
+    function configureDisplayTheme() {
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const localTheme = localStorage.getItem(appThemeLocalKey);
 
-function touchStart(ev) {
-  ev.preventDefault();
-  start.x = ev.changedTouches[0].clientX;
-  start.y = ev.changedTouches[0].clientY;
-}
-
-function touchMove(ev) {
-  ev.preventDefault();
-  const offsetX = ev.changedTouches[0].clientX - start.x;
-  const offsetY = ev.changedTouches[0].clientY - start.y;
-
-  ws.send(JSON.stringify({ type: "move", x: offsetX * 2, y: offsetY * 2 }));
-
-  start.x = ev.changedTouches[0].clientX;
-  start.y = ev.changedTouches[0].clientY;
-}
-
-function configureDisplayTheme() {
-  const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-  // if first time, then set theme based on system preference
-  if (localStorage.getItem(appThemeLocalKey) === null) {
-    if (prefersDarkScheme) {
-      localStorage.setItem(appThemeLocalKey, "dark");
+        if (localTheme === "dark" || (!localTheme && prefersDark)) {
+            document.documentElement.classList.add("dark");
+            darkSwitch.checked = true;
+        } else {
+            document.documentElement.classList.remove("dark");
+            darkSwitch.checked = false;
+        }
     }
-    else {
-      localStorage.setItem(appThemeLocalKey, "light");
+
+    function configureScrollSide() {
+        if (localStorage.getItem(scrollSideLocalKey) === "left") {
+            wrapper.classList.add("scroll-left");
+            scrollSwitch.checked = true;
+        } else {
+            wrapper.classList.remove("scroll-left");
+            scrollSwitch.checked = false;
+        }
     }
-  }
-  // set theme based on local storage
-  if (localStorage.getItem(appThemeLocalKey) == "dark") {
-    document.documentElement.classList.toggle("dark", true);
-    document.getElementById("darkMode").checked = true;
-  }
-  else {
-    document.documentElement.classList.toggle("dark", false);
-    document.getElementById("darkMode").checked = false;
-  }
-}
 
-document.addEventListener("DOMContentLoaded", event => {
-  document.getElementById("touchpad").addEventListener("touchstart", touchStart);
-  document.getElementById("touchpad").addEventListener("touchmove", touchMove);
-  const hammer = new Hammer.Manager(document.getElementById("touchpad"));
-  const vscrollHammer = new Hammer.Manager(document.getElementById("vscrollpad"));
-  const hscrollHammer = new Hammer.Manager(document.getElementById("hscrollpad"));
+    // --- Hammer.js Gesture Setup ---
+    const hammer = new Hammer.Manager(touchpad);
+    const vscrollHammer = new Hammer.Manager(vscrollpad);
+    const hscrollHammer = new Hammer.Manager(hscrollpad);
 
-  var singleTap = new Hammer.Tap({
-    event: "tap",
-    taps: 1
-  });
-  var doubleTap = new Hammer.Tap({
-    event: "doubletap",
-    taps: 2
-  });
+    // For single/double tap on main touchpad
+    const singleTap = new Hammer.Tap({ event: "tap", taps: 1 });
+    const doubleTap = new Hammer.Tap({ event: "doubletap", taps: 2 });
+    hammer.add([doubleTap, singleTap]);
+    doubleTap.recognizeWith(singleTap);
+    singleTap.requireFailure(doubleTap);
+    
+    hammer.on("tap", () => sendWsMessage({ type: "tap" }));
+    hammer.on("doubletap", () => sendWsMessage({ type: "doubletap" }));
 
-  hammer.add([doubleTap, singleTap]);
-  hammer.on("tap", ev => {
-    // left mouse button click
-    ws.send(JSON.stringify({ type: "tap" }));
-  });
-  hammer.on("doubletap", ev => {
-    // right mouse button click
-    ws.send(JSON.stringify({ type: "doubletap" }));
-  });
-  doubleTap.recognizeWith(singleTap);
-  doubleTap.requireFailure(singleTap);
-  singleTap.requireFailure(doubleTap);
+    // For mouse movement and TWO-FINGER SCROLLING
+    const pan = new Hammer.Pan({ threshold: 0, pointers: 0 });
+    hammer.add(pan);
 
-  var scrolly = new Hammer.Pan({
-    event: "vscroll",
-    threshhold: 50,
-    direction: Hammer.DIRECTION_VERTICAL
-  });
-  var scrollx = new Hammer.Pan({
-    event: "hscroll",
-    threshhold: 50,
-    direction: Hammer.DIRECTION_HORIZONTAL
-  });
+    hammer.on("panstart", (ev) => {
+        if (ev.pointers.length === 2) {
+            // Reset scroll tracking on new two-finger touch
+            lastScrollY = ev.center.y;
+        }
+    });
 
-  vscrollHammer.add(scrolly);
-  hscrollHammer.add(scrollx);
+    hammer.on("panmove", (ev) => {
+        if (ev.pointers.length === 1) {
+            // One finger: standard mouse move
+            sendWsMessage({ type: "move", x: ev.deltaX * 1.5, y: ev.deltaY * 1.5 });
+        } else if (ev.pointers.length === 2) {
+            // Two fingers: vertical scroll
+            const deltaY = lastScrollY - ev.center.y;
+            if (Math.abs(deltaY) > twoFingerScrollThreshold) {
+                const direction = deltaY > 0 ? "up" : "down";
+                sendWsMessage({ type: "scrolly", y: direction });
+                lastScrollY = ev.center.y; // Update position after scroll
+            }
+        }
+    });
 
-  vscrollHammer.on("vscroll", ev => {
-    // scroll vertically
-    if (ev.direction == 8) { // direction = up
-      ws.send(JSON.stringify({ type: "scrolly", y: "up" }));
-    }
-    if (ev.direction == 16) { // direction = down
-      ws.send(JSON.stringify({ type: "scrolly", y: "down" }));
-    }
-  });
+    // For dedicated scroll pads
+    const vscroll = new Hammer.Pan({ event: "vscroll", direction: Hammer.DIRECTION_VERTICAL });
+    const hscroll = new Hammer.Pan({ event: "hscroll", direction: Hammer.DIRECTION_HORIZONTAL });
+    vscrollHammer.add(vscroll);
+    hscrollHammer.add(hscroll);
 
-  hscrollHammer.on("hscroll", ev => {
-    // scroll horizontally
-    if (ev.direction == 2) { //direction = left
-      ws.send(JSON.stringify({ type: "scrollx", x: "left" }));
-    }
-    if (ev.direction == 4) { // direction = right
-      ws.send(JSON.stringify({ type: "scrollx", x: "right" }));
-    }
-  });
+    vscrollHammer.on("vscroll", (ev) => {
+        if (ev.direction & Hammer.DIRECTION_UP) sendWsMessage({ type: "scrolly", y: "up" });
+        if (ev.direction & Hammer.DIRECTION_DOWN) sendWsMessage({ type: "scrolly", y: "down" });
+    });
 
-  var darkSwitch = document.querySelector('input[name=darkMode]');
+    hscrollHammer.on("hscroll", (ev) => {
+        if (ev.direction & Hammer.DIRECTION_LEFT) sendWsMessage({ type: "scrollx", x: "left" });
+        if (ev.direction & Hammer.DIRECTION_RIGHT) sendWsMessage({ type: "scrollx", x: "right" });
+    });
 
-  darkSwitch.addEventListener('change', function (_event) {
-    // toggles darkmode when user taps switch
-    if (localStorage.getItem(appThemeLocalKey) == "dark") {
-      document.documentElement.classList.toggle("dark", false);
-      document.getElementById("darkMode").checked = false;
-      localStorage.setItem(appThemeLocalKey, "light");
-    }
-    else if (localStorage.getItem(appThemeLocalKey) == "light") {
-      document.documentElement.classList.toggle("dark", true);
-      document.getElementById("darkMode").checked = true;
-      localStorage.setItem(appThemeLocalKey, "dark");
-    }
-  });
-  configureDisplayTheme();
-  getMetadata();
+    // --- Event Listeners for Toggles ---
+    darkSwitch.addEventListener('change', () => {
+        document.documentElement.classList.toggle("dark");
+        const theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+        localStorage.setItem(appThemeLocalKey, theme);
+    });
+
+    scrollSwitch.addEventListener('change', () => {
+        wrapper.classList.toggle("scroll-left");
+        const side = wrapper.classList.contains("scroll-left") ? "left" : "right";
+        localStorage.setItem(scrollSideLocalKey, side);
+    });
+
+    // --- Initializations ---
+    configureDisplayTheme();
+    configureScrollSide();
 });
