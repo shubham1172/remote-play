@@ -219,7 +219,7 @@ input:checked + .slider:before {
   font-size:18px;
   color:orange;
   z-index: 2;
-  left: 60%;
+  left: 10%;
   bottom: -2px;
 }
 
