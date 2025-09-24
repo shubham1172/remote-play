@@ -1,72 +1,81 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="en">
+<head>
     <meta charset="utf-8" />
     <title>Remote Play</title>
-    <meta
-      name="viewport"
-      content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1"
-    />
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="/static/style.css" />
-    <script
-      src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"
-      integrity="sha512-UXumZrZNiOwnTcZSHLOfcTs0aos2MzBWHXOHOuB0J/R44QB0dwY5JgfbvljXcklVf65Gc4El6RjZ+lnwd2az2g=="
-      crossorigin="anonymous"
-    ></script>
-    <script type="text/javascript" src="/static/index.js"></script>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-  </head>
+</head>
 
-  <body>
+<body>
     <header>
-      <h1 class="title">Remote Play</h1>
-      <div id ="switchwrap">
-        <label class="switch">
-          <input type="checkbox" name="darkMode" id="darkMode">
-          <span class="slider round"></span>
-          <div class = "iconMoon">
-            <i class="fa">&#xf186;</i>
-          </div>
-          <div class = "iconSun">
-            <i class="material-icons">&#xe430;</i>
-          </div>
-        </label>
-      </div>
+        <h1 class="title">Remote Play</h1>
+        <div class="controls-wrapper">
+            <div class="toggle-control improved-toggle">
+                <span class="toggle-main-label">Scrollpad Side</span>
+                <div class="switch-container">
+                    <span class="switch-label" id="scroll-label-left">Left</span>
+                    <label class="switch">
+                        <input type="checkbox" name="scrollSide" id="scrollSide">
+                        <span class="slider round"></span>
+                    </label>
+                    <span class="switch-label" id="scroll-label-right">Right</span>
+                </div>
+            </div>
+            
+            <div class="toggle-control">
+                 <span class="toggle-main-label">Theme</span>
+                <label class="switch">
+                    <input type="checkbox" name="darkMode" id="darkMode">
+                    <span class="slider round"></span>
+                    <div class="icon-moon">
+                        <i class="fa-solid fa-moon"></i>
+                    </div>
+                    <div class="icon-sun">
+                        <i class="fa-solid fa-sun"></i>
+                    </div>
+                </label>
+            </div>
+        </div>
     </header>
+
     <main class="container">
-      <button onclick="callEndpoint('/toggle')" class="button full-width">
-        Play/Pause
-      </button>
-      <button onclick="callEndpoint('/mute')" class="button full-width">
-        Mute
-      </button>
-      <button onclick="callEndpoint('/volume_down')" class="button volume_down">
-        Volume -
-      </button>
-      <button onclick="callEndpoint('/volume_up')" class="button volume_up">
-        Volume +
-      </button>
-      <button onclick="callEndpoint('/seek_left')" class="button back">
-        &lt;&lt;
-      </button>
-      <button onclick="callEndpoint('/seek_right')" class="button forward">
-        &gt;&gt;
-      </button>
-      <div id ="wrapper">
-          <div class="touchpad" id="touchpad">
-          </div>
-          <div class="vscrollpad" id="vscrollpad">
-          </div>
-      </div>
-      <div class="hscrollpad" id="hscrollpad">
-      </div>
+        <button onclick="callEndpoint('/toggle')" class="button full-width">
+            <i class="fa-solid fa-play"></i><span>&nbsp;Play/Pause</span>
+        </button>
+        <button onclick="callEndpoint('/mute')" class="button full-width">
+            <i class="fa-solid fa-volume-xmark"></i><span>&nbsp;Mute</span>
+        </button>
+        <button onclick="callEndpoint('/volume_down')" class="button volume_down">
+            <i class="fa-solid fa-volume-low"></i>
+        </button>
+        <button onclick="callEndpoint('/volume_up')" class="button volume_up">
+            <i class="fa-solid fa-volume-high"></i>
+        </button>
+        <button onclick="callEndpoint('/seek_left')" class="button back">
+            <i class="fa-solid fa-backward-step"></i>
+        </button>
+        <button onclick="callEndpoint('/seek_right')" class="button forward">
+            <i class="fa-solid fa-forward-step"></i>
+        </button>
+
+        <div id="wrapper" class="touch-wrapper full-width">
+            <div class="touchpad" id="touchpad"></div>
+            <div class="vscrollpad" id="vscrollpad"></div>
+        </div>
+        
+        <div class="hscrollpad" id="hscrollpad"></div>
     </main>
+
     <footer class="footer">
-      <p>
-        Have issues/suggestions or want to contribute?<br />Head to
-        <a href="https://github.com/shubham1172/remote-play">remote-play</a>.
-      </p>
+        <p>
+            Have issues/suggestions? Head to
+            <a href="https://github.com/shubham1172/remote-play">GitHub</a>.
+        </p>
     </footer>
-  </body>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <script type="text/javascript" src="/static/index.js"></script>
+</body>
 </html>
