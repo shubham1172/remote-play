@@ -3,7 +3,7 @@ fastapi
 netifaces
 pre-commit
 pyautogui
-PyInstaller==4.2
+PyInstaller
 pylint
 uvicorn
 websockets
