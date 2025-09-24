@@ -1,95 +1,145 @@
-body {
-  display: flex;
-  width: 100vw;
-  height: 100vh;
-  margin: 0;
-  flex-direction: column;
-  align-self: center;
-  overflow-x: hidden;
+//================================
+// Toggle Switches (With Sliding Icons)
+//================================
+.controls-wrapper {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
 }
 
-header {
-  height: 10vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0 1rem;
-  background-color: rgb(35, 77, 141);
-  font-family: Arial, Helvetica, sans-serif;
-  color: white;
-  h1 {
-    width: 93vw;
-    letter-spacing: 1px;
+.toggle-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+
+    .toggle-label {
+        font-size: 0.65rem;
+        font-weight: 500;
+        color: var(--text-secondary-light);
+    }
+}
+
+.switch-icon-only {
+    position: relative;
     display: inline-block;
-  }
+    width: 46px;
+    height: 24px;
+    cursor: pointer;
+
+    input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 24px;
+
+        &:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            z-index: 1; // Ensure knob is above icons
+        }
+    }
+
+    input:checked + .slider {
+        background-color: var(--accent-light);
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(22px);
+    }
+
+    // --- Icons inside the toggle ---
+    i {
+        position: absolute;
+        z-index: 0; // Behind the slider knob
+        font-size: 11px;
+        pointer-events: none;
+        transition: all 0.4s ease; // Smooth transition for all properties
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    // Theme Toggle Icons - Start positions
+    .icon-moon-active { 
+        left: 7px; 
+        color: var(--toggle-icon-inactive-light); 
+        opacity: 0;
+    }
+    .icon-sun-active { 
+        right: 7px; 
+        color: var(--toggle-icon-active-light); 
+        opacity: 1;
+    }
+    
+    // Theme Toggle Icons - When checked (dark mode)
+    input:checked ~ .icon-moon-active { 
+        left: 28px; // Moves with the knob
+        color: var(--toggle-icon-active-light); 
+        opacity: 1;
+    }
+    input:checked ~ .icon-sun-active { 
+        right: 28px; // Moves with the knob
+        color: var(--toggle-icon-inactive-light); 
+        opacity: 0;
+    }
+
+    // Scrollpad Side Toggle Icons - Start positions
+    .icon-left-active { 
+        left: 7px; 
+        color: var(--toggle-icon-inactive-light); 
+        opacity: 0;
+    }
+    .icon-right-active { 
+        right: 7px; 
+        color: var(--toggle-icon-active-light); 
+        opacity: 1;
+    }
+    
+    // Scrollpad Side Toggle Icons - When checked (left side)
+    input:checked ~ .icon-left-active { 
+        left: 28px; // Moves with the knob
+        color: var(--toggle-icon-active-light); 
+        opacity: 1;
+    }
+    input:checked ~ .icon-right-active { 
+        right: 28px; // Moves with the knob
+        color: var(--toggle-icon-inactive-light); 
+        opacity: 0;
+    }
 }
 
-main {
-  height: 80vh;
-}
+// Dark mode adjustments
+.dark {
+    .switch-icon-only {
+        input:checked + .slider { background-color: var(--accent-dark); }
 
-footer {
-  height: 10vh;
-  text-align: center;
-  display: flex;
-  background-color: rgb(250, 250, 250);
-}
+        // Theme Toggle Icons Dark Mode
+        .icon-moon-active { color: var(--toggle-icon-inactive-dark); }
+        .icon-sun-active { color: var(--toggle-icon-active-dark); }
+        input:checked ~ .icon-moon-active { color: var(--toggle-icon-active-dark); }
+        input:checked ~ .icon-sun-active { color: var(--toggle-icon-inactive-dark); }
 
-footer p {
-  font-size: 0.9rem;
-  align-self: center;
-  margin: auto;
-  color: rgb(81, 81, 81);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-footer a {
-  color: rgb(72, 119, 184);
-  text-decoration: none;
-  &:hover {
-    color: rgba(72, 119, 184, 0.75);
-  }
-}
-
-.container {
-  width: 95vw;
-  margin: 0.25rem auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr 1fr 4fr;
-}
-
-.full-width {
-  grid-column: 1 / span 2;
-}
-
-.touchpad {
-  background-color: silver;
-  border: 1px solid lightgray;
-  grid-column: 1 / span 2;
-  color: rgb(83, 80, 80);
-  border-radius: 10px;
-  display: flex;
-}
-
-.touchpad p {
-  font-family: Arial, Helvetica, sans-serif;
-  text-align: center;
-  align-self: center;
-  margin: auto;
-}
-
-.button {
-  border-radius: 10px;
-  border: 2px solid lightgray;
-  font-size: large;
-  background-color: white;
-  margin: 1px;
-  transition: 0.25s ease-in-out;
-}
-
-.button:active {
-  color: rgb(29, 51, 177);
-  background-color: rgb(178, 190, 226);
+        // Scrollpad Side Toggle Icons Dark Mode
+        .icon-left-active { color: var(--toggle-icon-inactive-dark); }
+        .icon-right-active { color: var(--toggle-icon-active-dark); }
+        input:checked ~ .icon-left-active { color: var(--toggle-icon-active-dark); }
+        input:checked ~ .icon-right-active { color: var(--toggle-icon-inactive-dark); }
+    }
 }
